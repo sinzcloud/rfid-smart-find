@@ -1,0 +1,35 @@
+version: '3.8'
+services:
+  emqx:
+    image: emqx/emqx:latest
+    restart: unless-stopped
+    ports:
+      - "1883:1883"
+      - "18083:18083"
+
+  redis:
+    image: redis:7
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root123
+      MYSQL_DATABASE: rfid_smart_find
+      MYSQL_USER: rfid
+      MYSQL_PASSWORD: rfid123
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --skip-character-set-client-handshake
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./mysql:/docker-entrypoint-initdb.d:ro
+
+volumes:
+  mysql-data:

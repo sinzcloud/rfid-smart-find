@@ -1,0 +1,46 @@
+{
+  "mqtt": {
+    "host": "localhost",
+    "port": 1883
+  },
+  "defaults": {
+    "taskTopicTemplate": "rfid/task/{stationId}",
+    "dataTopicTemplate": "rfid/data/{stationId}",
+    "readerId": "reader-001",
+    "antennaId": "ANT-1",
+    "rfFrequency": 920.5,
+    "rfPhase": 0.0,
+    "publishIntervalSec": 1.0,
+    "rssiBase": -60,
+    "rssiJitterMin": -5,
+    "rssiJitterMax": 3,
+    "targetRssiBoost": 8,
+    "findHoldSeconds": 20
+  },
+  "stations": [
+    {
+      "stationId": "001",
+      "tagPool": [
+        "E2000017221101441890A001",
+        "E2000017221101441890A002",
+        "E2000017221101441890A003"
+      ]
+    },
+    {
+      "stationId": "002",
+      "tagPool": [
+        "E2000017221101441890B001",
+        "E2000017221101441890B002",
+        "E2000017221101441890B003"
+      ]
+    },
+    {
+      "stationId": "003",
+      "tagPool": [
+        "E2000017221101441890C001",
+        "E2000017221101441890C002",
+        "E2000017221101441890C003"
+      ]
+    }
+  ]
+}

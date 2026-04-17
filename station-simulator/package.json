@@ -1,0 +1,13 @@
+{
+  "name": "rfid-station-simulator",
+  "version": "1.0.0",
+  "private": true,
+  "description": "RFID station simulator implemented with Node.js",
+  "scripts": {
+    "single": "node rfid_station.js",
+    "multi": "node start-stations.js stations.config.json"
+  },
+  "dependencies": {
+    "mqtt": "^5.13.3"
+  }
+}

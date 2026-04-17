@@ -1,0 +1,30 @@
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/rfid_smart_find?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    username: ${DB_USER:rfid}
+    password: ${DB_PASSWORD:rfid123}
+  jpa:
+    hibernate:
+      ddl-auto: ${JPA_DDL_AUTO:update}
+    open-in-view: false
+  redis:
+    host: ${REDIS_HOST:localhost}
+    port: ${REDIS_PORT:6379}
+
+mqtt:
+  host: ${MQTT_HOST:localhost}
+  port: ${MQTT_PORT:1883}
+  task-topic: rfid/task/001
+  data-topic: rfid/data/#
+  actuator-topic-prefix: rfid/actuators/
+  publisher-client-id: rfid-backend-pub
+  subscriber-client-id: rfid-backend-sub
+  publish-qos: 1
+  subscribe-qos: 1
+  connection-timeout: 10
+  keep-alive-interval: 60
+  max-inflight: 50
+  clean-session: false
+  will-topic: rfid/status/will
+  will-payload: '{"status":"backend-offline"}'

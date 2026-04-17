@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>RFID Smart Find 可视化</title>
+  <style>
+    :root {
+      --bg-top: #08101f;
+      --bg-mid: #102544;
+      --bg-bottom: #08101f;
+      --card-bg: rgba(255, 255, 255, 0.06);
+      --card-border: rgba(255, 255, 255, 0.18);
+      --text-main: #f6f8ff;
+      --text-sub: #b9c6e3;
+      --accent: #f9b84a;
+      --accent-soft: #ffe0a4;
+      --map-bg: #0c1a30;
+      --station: #1d6bff;
+      --station-stroke: #8bb5ff;
+      --station-active: #fff3b0;
+      --station-active-stroke: #ffb347;
+    }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Microsoft YaHei", system-ui, sans-serif;
+      background:
+        radial-gradient(1300px 540px at 10% -10%, #20406f66, transparent 60%),
+        radial-gradient(900px 500px at 95% 0%, #4c2f5b55, transparent 62%),
+        linear-gradient(180deg, var(--bg-top), var(--bg-mid), var(--bg-bottom));
+      color: var(--text-main);
+    }
+    header {
+      padding: 30px 16px 14px;
+      text-align: left;
+      width: min(1100px, calc(100% - 32px));
+      margin: 0 auto;
+    }
+    header h1 {
+      margin: 0;
+      font-size: clamp(1.7rem, 3vw, 2.3rem);
+      letter-spacing: 0.02em;
+    }
+    header p {
+      margin: 10px 0 0;
+      color: var(--text-sub);
+    }
+    #layout {
+      width: min(1100px, calc(100% - 32px));
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(320px, 1fr));
+      gap: 18px;
+    }
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 16px 18px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.38);
+      backdrop-filter: blur(8px);
+    }
+    .card h3 {
+      margin: 0 0 12px;
+      color: var(--accent-soft);
+      font-size: 1.05rem;
+    }
+    .form-row {
+      margin-bottom: 10px;
+    }
+    .form-row label {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 0.95rem;
+      color: #d7e4ff;
+    }
+    .form-row input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.23);
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text-main);
+      outline: none;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .form-row input:focus {
+      border-color: #f3c36a;
+      background: rgba(255, 255, 255, 0.15);
+    }
+    .button-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    button {
+      flex: 1;
+      padding: 10px 12px;
+      border: none;
+      border-radius: 10px;
+      background: linear-gradient(120deg, #ef9d31, #ffc76a);
+      color: #2b1901;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.18s ease, filter 0.18s ease;
+    }
+    button:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.03);
+    }
+    .sample-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 0 0 14px;
+    }
+    .sample-btn {
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      background: rgba(255, 255, 255, 0.11);
+      color: #f5f8ff;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .sample-btn:hover {
+      border-color: #f7c977;
+      color: #ffe8bd;
+    }
+    #status-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .status-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .status-item {
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 10px;
+      padding: 7px 8px;
+      min-height: 44px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .status-item.wide {
+      grid-column: 1 / -1;
+    }
+    .status-key {
+      font-size: 0.72rem;
+      color: var(--text-sub);
+      letter-spacing: 0.02em;
+      margin-bottom: 1px;
+    }
+    .status-value {
+      font-weight: 700;
+      color: var(--accent-soft);
+      font-size: 0.88rem;
+      line-height: 1.2;
+      word-break: break-word;
+    }
+    #map-wrapper {
+      grid-column: 1 / -1;
+      margin: 2px 0 32px;
+    }
+    #map {
+      width: 100%;
+      height: clamp(280px, 45vw, 420px);
+      border-radius: 16px;
+      background: var(--map-bg);
+      display: block;
+      box-shadow: 0 24px 44px rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .station {
+      fill: var(--station);
+      stroke: var(--station-stroke);
+      stroke-width: 4;
+      transition: fill 0.2s ease, stroke 0.2s ease;
+    }
+    .station.active {
+      fill: var(--station-active);
+      stroke: var(--station-active-stroke);
+    }
+    .station-label {
+      font-size: 0.9rem;
+      fill: #e2e6ff;
+    }
+    #status-message {
+      margin: 12px 0 0;
+      color: #9ac8ff;
+      font-size: 0.9rem;
+      min-height: 22px;
+    }
+    @media (max-width: 920px) {
+      #layout {
+        grid-template-columns: 1fr;
+      }
+      .status-grid {
+        grid-template-columns: 1fr;
+      }
+      .status-item.wide {
+        grid-column: auto;
+      }
+      #map-wrapper {
+        margin-top: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>RFID Smart Find 实时可视化</h1>
+    <p>测试数据已预置，输入商品编码后可直接查询绑定并触发基站寻物。</p>
+  </header>
+
+  <div id="layout">
+    <div class="card">
+      <h3>商品查询与通知</h3>
+      <div class="sample-list">
+        <button class="sample-btn" data-sku="SKU-1001">SKU-1001</button>
+        <button class="sample-btn" data-sku="SKU-1002">SKU-1002</button>
+        <button class="sample-btn" data-sku="SKU-1003">SKU-1003</button>
+        <button class="sample-btn" data-sku="SKU-2001">SKU-2001</button>
+        <button class="sample-btn" data-sku="SKU-2002">SKU-2002</button>
+        <button class="sample-btn" data-sku="SKU-3001">SKU-3001</button>
+      </div>
+      <div class="form-row">
+        <label for="query-product">商品编码</label>
+        <input id="query-product" placeholder="输入商品编码后查询" value="SKU-1001">
+      </div>
+      <div class="button-row">
+        <button id="query-btn">查询绑定</button>
+        <button id="notify-btn">通知寻物</button>
+        <button id="pickup-btn">商品取走</button>
+      </div>
+      <p id="status-message">请输入商品编码并查询绑定信息。</p>
+    </div>
+
+    <div class="card" id="status-panel">
+      <h3>实时状态</h3>
+      <div class="status-grid">
+        <div class="status-item">
+          <div class="status-key">商品编码</div>
+          <div class="status-value" id="status-product">-</div>
+        </div>
+        <div class="status-item">
+          <div class="status-key">绑定 EPC</div>
+          <div class="status-value" id="status-epc">-</div>
+        </div>
+        <div class="status-item">
+          <div class="status-key">绑定基站</div>
+          <div class="status-value" id="status-station">-</div>
+        </div>
+        <div class="status-item">
+          <div class="status-key">最后在</div>
+          <div class="status-value" id="status-device">-</div>
+        </div>
+        <div class="status-item">
+          <div class="status-key">RSSI</div>
+          <div class="status-value" id="status-rssi">-</div>
+        </div>
+        <div class="status-item">
+          <div class="status-key">任务状态</div>
+          <div class="status-value" id="status-state">-</div>
+        </div>
+        <div class="status-item">
+          <div class="status-key">状态描述</div>
+          <div class="status-value" id="status-state-msg">-</div>
+        </div>
+        <div class="status-item">
+          <div class="status-key">定位坐标</div>
+          <div class="status-value" id="status-location">-</div>
+        </div>
+        <div class="status-item">
+          <div class="status-key">参与设备</div>
+          <div class="status-value" id="status-recent">-</div>
+        </div>
+        <div class="status-item">
+          <div class="status-key">更新时间</div>
+          <div class="status-value" id="status-time">-</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="map-wrapper">
+      <svg id="map" viewBox="0 0 640 360" aria-label="RFID设备地图">
+        <rect width="640" height="360" rx="20" ry="20" fill="none"></rect>
+        <circle class="station" id="station-001" data-device="001" cx="160" cy="220" r="28"></circle>
+        <text class="station-label" x="160" y="170" text-anchor="middle">入口基站 001</text>
+        <circle class="station" id="station-002" data-device="002" cx="420" cy="180" r="28"></circle>
+        <text class="station-label" x="420" y="130" text-anchor="middle">仓库基站 002</text>
+        <circle class="station" id="station-003" data-device="003" cx="320" cy="70" r="28"></circle>
+        <text class="station-label" x="320" y="30" text-anchor="middle">试验区 003</text>
+      </svg>
+    </div>
+  </div>
+
+  <script>
+    const queryProduct = document.getElementById('query-product');
+    const queryBtn = document.getElementById('query-btn');
+    const notifyBtn = document.getElementById('notify-btn');
+    const pickupBtn = document.getElementById('pickup-btn');
+    const sampleButtons = Array.from(document.querySelectorAll('.sample-btn'));
+
+    const statusProduct = document.getElementById('status-product');
+    const statusEpc = document.getElementById('status-epc');
+    const statusStation = document.getElementById('status-station');
+    const statusDevice = document.getElementById('status-device');
+    const statusRssi = document.getElementById('status-rssi');
+    const statusState = document.getElementById('status-state');
+    const statusStateMsg = document.getElementById('status-state-msg');
+    const statusLocation = document.getElementById('status-location');
+    const statusRecent = document.getElementById('status-recent');
+    const statusTime = document.getElementById('status-time');
+    const statusMessage = document.getElementById('status-message');
+
+    let currentBinding = null;
+
+    function highlightStation(deviceId) {
+      document.querySelectorAll('#map .station').forEach(el => {
+        if (!deviceId) {
+          el.classList.remove('active');
+          return;
+        }
+        el.classList.toggle('active', el.dataset.device === deviceId);
+      });
+    }
+
+    function formatTime(timestamp) {
+      if (!timestamp) return '-';
+      try {
+        return new Date(timestamp).toLocaleString();
+      } catch (error) {
+        return '-';
+      }
+    }
+
+    function clearRuntimeStatus() {
+      statusDevice.textContent = '-';
+      statusRssi.textContent = '-';
+      statusState.textContent = '-';
+      statusStateMsg.textContent = '-';
+      statusLocation.textContent = '-';
+      statusRecent.textContent = '-';
+      statusTime.textContent = '-';
+      highlightStation(null);
+    }
+
+    function renderBinding(binding) {
+      statusProduct.textContent = binding.productCode || '-';
+      statusEpc.textContent = binding.epc || '-';
+      statusStation.textContent = binding.stationId || '-';
+      if (binding.stationId) {
+        highlightStation(binding.stationId);
+      }
+    }
+
+    function updateStatusView(data) {
+      statusDevice.textContent = data.deviceId || '-';
+      statusRssi.textContent = data.rssi != null ? `${data.rssi} dBm` : '-';
+      statusState.textContent = data.taskState || '-';
+      statusStateMsg.textContent = data.taskMessage || '-';
+      const hasCoords = typeof data.estimatedX === 'number' && typeof data.estimatedY === 'number';
+      const coords = hasCoords ? `${Math.round(data.estimatedX)},${Math.round(data.estimatedY)}` : '-';
+      statusLocation.textContent = data.locationLabel ? `${data.locationLabel} (${coords})` : coords;
+      statusRecent.textContent = (data.recentDevices && data.recentDevices.length) ? data.recentDevices.join(', ') : '-';
+      statusTime.textContent = formatTime(data.lastSeen);
+      highlightStation(data.deviceId || (currentBinding && currentBinding.stationId));
+    }
+
+    async function queryBinding() {
+      const productCode = queryProduct.value.trim();
+      if (!productCode) {
+        statusMessage.textContent = '请输入商品编码。';
+        return;
+      }
+
+      try {
+        const response = await fetch(`/rfid/bind?productCode=${encodeURIComponent(productCode)}`);
+        if (!response.ok) {
+          currentBinding = null;
+          statusProduct.textContent = productCode;
+          statusEpc.textContent = '-';
+          statusStation.textContent = '-';
+          clearRuntimeStatus();
+          statusMessage.textContent = '未查询到该商品的绑定关系。';
+          return;
+        }
+        const binding = await response.json();
+        currentBinding = binding;
+        renderBinding(binding);
+        clearRuntimeStatus();
+        statusMessage.textContent = '绑定查询成功，可发送通知。';
+        refreshStatus();
+      } catch (error) {
+        statusMessage.textContent = '查询失败，请检查后端连接。';
+      }
+    }
+
+    async function notifyFind() {
+      const productCode = queryProduct.value.trim();
+      if (!productCode) {
+        statusMessage.textContent = '请先输入商品编码。';
+        return;
+      }
+      const payload = new URLSearchParams();
+      payload.append('productCode', productCode);
+
+      try {
+        const response = await fetch('/rfid/notify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: payload.toString(),
+        });
+        if (!response.ok) {
+          statusMessage.textContent = `通知失败（状态 ${response.status}）`;
+          return;
+        }
+        const binding = await response.json();
+        currentBinding = binding;
+        renderBinding(binding);
+        statusMessage.textContent = `通知已发送：基站 ${binding.stationId}，标签 ${binding.epc}`;
+        refreshStatus();
+      } catch (error) {
+        statusMessage.textContent = '通知失败，请检查后端连接。';
+      }
+    }
+
+    async function pickupProduct() {
+      const productCode = queryProduct.value.trim();
+      if (!productCode) {
+        statusMessage.textContent = '请先输入商品编码。';
+        return;
+      }
+
+      const payload = new URLSearchParams();
+      payload.append('productCode', productCode);
+
+      try {
+        const response = await fetch('/rfid/pickup', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: payload.toString(),
+        });
+        if (!response.ok) {
+          statusMessage.textContent = `商品取走失败（状态 ${response.status}）`;
+          return;
+        }
+        const removed = await response.json();
+        currentBinding = null;
+        statusProduct.textContent = removed.productCode || productCode;
+        statusEpc.textContent = '-';
+        statusStation.textContent = '-';
+        clearRuntimeStatus();
+        statusMessage.textContent = `商品已取走并解除绑定：${removed.productCode}`;
+      } catch (error) {
+        statusMessage.textContent = '商品取走失败，请检查后端连接。';
+      }
+    }
+
+    async function refreshStatus() {
+      if (!currentBinding || !currentBinding.epc) {
+        return;
+      }
+      try {
+        const response = await fetch(`/rfid/status?epc=${encodeURIComponent(currentBinding.epc)}`);
+        if (!response.ok) {
+          return;
+        }
+        const data = await response.json();
+        updateStatusView(data);
+      } catch (error) {
+        statusMessage.textContent = '状态刷新失败。';
+      }
+    }
+
+    const wsProtocol = location.protocol === 'https:' ? 'wss' : 'ws';
+    function initWebSocket() {
+      const ws = new WebSocket(`${wsProtocol}://${location.host}/ws/tag-status`);
+      ws.addEventListener('message', event => {
+        try {
+          const data = JSON.parse(event.data);
+          if (!currentBinding || data.epc !== currentBinding.epc) {
+            return;
+          }
+          updateStatusView(data);
+        } catch (error) {
+          console.error('WebSocket 数据解析失败', error);
+        }
+      });
+      ws.addEventListener('close', () => {
+        setTimeout(initWebSocket, 2000);
+      });
+    }
+
+    sampleButtons.forEach(button => {
+      button.addEventListener('click', () => {
+        queryProduct.value = button.dataset.sku || '';
+        queryBinding();
+      });
+    });
+
+    queryBtn.addEventListener('click', queryBinding);
+    notifyBtn.addEventListener('click', notifyFind);
+    pickupBtn.addEventListener('click', pickupProduct);
+    queryProduct.addEventListener('keydown', event => {
+      if (event.key === 'Enter') {
+        queryBinding();
+      }
+    });
+
+    initWebSocket();
+    queryBinding();
+    setInterval(refreshStatus, 5000);
+  </script>
+</body>
+</html>
